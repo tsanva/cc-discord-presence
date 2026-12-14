@@ -188,6 +188,11 @@ else
     if $IS_WINDOWS; then
         taskkill //F //IM "cc-discord-presence-windows-amd64.exe" >/dev/null 2>&1 || true
     else
-        pkill -f cc-discord-presence 2>/dev/null || true
+        # Only the daemon binaries start.sh runs from ~/.claude/bin: a bare
+        # pkill -f cc-discord-presence also matched any other command line
+        # naming it, such as an editor open on this repository.
+        for pid in $(pgrep -f cc-discord-presence- 2>/dev/null); do
+            [[ "$(ps -p "$pid" -o args= 2>/dev/null)" == "$CLAUDE_DIR/bin/cc-discord-presence-"* ]] && kill_process "$pid"
+        done
     fi
 fi

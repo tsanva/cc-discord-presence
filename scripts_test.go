@@ -175,7 +175,7 @@ func (h *scriptHome) daemonRunning(pid int) bool {
 // startUnrelatedProcess starts a long-lived process that is not the daemon,
 // standing in for whatever reuses a stale pid. It reports whether it is
 // still alive.
-func startUnrelatedProcess(t *testing.T) (pid int, alive func() bool) {
+func startUnrelatedProcess(t *testing.T, args ...string) (pid int, alive func() bool) {
 	t.Helper()
 	src, _ := os.Executable()
 	name := "unrelated"
@@ -185,7 +185,7 @@ func startUnrelatedProcess(t *testing.T) (pid int, alive func() bool) {
 	exe := filepath.Join(t.TempDir(), name)
 	copyFile(t, src, exe)
 
-	cmd := exec.Command(exe)
+	cmd := exec.Command(exe, args...)
 	cmd.Env = append(os.Environ(), "CC_FAKE_DAEMON=1")
 	if err := cmd.Start(); err != nil {
 		t.Fatal(err)
@@ -458,6 +458,42 @@ func TestStopScriptSparesProcessThatReusedDaemonPid(t *testing.T) {
 
 	if !alive() {
 		t.Errorf("stop.sh killed pid %d, which is not the daemon", pid)
+	}
+}
+
+// Without a pid file stop.sh falls back to stopping the daemon by name. It
+// matched any command line containing cc-discord-presence: an editor open on
+// this repository, or the tests themselves (cc-discord-presence.test).
+func TestStopScriptWithoutPidFileSparesOtherProcesses(t *testing.T) {
+	h := newScriptHome(t)
+	_, alive := startUnrelatedProcess(t, filepath.Join(t.TempDir(), "cc-discord-presence", "main.go"))
+
+	h.run("stop.sh", "")
+
+	if !alive() {
+		t.Error("stop.sh killed a process that only mentions cc-discord-presence in its arguments")
+	}
+}
+
+// The fallback still stops a daemon that runs without a pid file.
+func TestStopScriptWithoutPidFileStopsDaemon(t *testing.T) {
+	h := newScriptHome(t)
+	h.installFakeDaemon()
+	cmd := exec.Command(h.claude("bin", daemonBinaryName()))
+	cmd.Env = append(os.Environ(), "CC_FAKE_DAEMON=1")
+	if err := cmd.Start(); err != nil {
+		t.Fatal(err)
+	}
+	exited := make(chan struct{})
+	go func() { cmd.Wait(); close(exited) }()
+	t.Cleanup(func() { cmd.Process.Kill(); <-exited })
+
+	h.run("stop.sh", "")
+
+	select {
+	case <-exited:
+	case <-time.After(3 * time.Second):
+		t.Error("stop.sh left the daemon running when there was no pid file")
 	}
 }
 
