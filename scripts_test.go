@@ -566,8 +566,8 @@ func TestStartScriptStartsOneDaemonForSessionsStartingTogether(t *testing.T) {
 func TestStartScriptBreaksLockLeftByKilledScript(t *testing.T) {
 	h := newScriptHome(t)
 	h.installFakeDaemon()
-	lock := h.claude("discord-presence.lock")
-	os.Mkdir(lock, 0755)
+	lock := h.claude("discord-presence-start.lock")
+	os.WriteFile(lock, []byte("1\n"), 0644)
 	old := time.Now().Add(-20 * time.Second)
 	os.Chtimes(lock, old, old)
 
@@ -591,7 +591,7 @@ func TestStartScriptLeavesDaemonToLockHolder(t *testing.T) {
 	}
 	h := newScriptHome(t)
 	h.installFakeDaemon()
-	os.Mkdir(h.claude("discord-presence.lock"), 0755) // held by a script still downloading
+	os.WriteFile(h.claude("discord-presence-start.lock"), []byte("1\n"), 0644) // held by a script still downloading
 
 	start := time.Now()
 	out := h.run("start.sh", hookInput(t, "session-a", ""))
