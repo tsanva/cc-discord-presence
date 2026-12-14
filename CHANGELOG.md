@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.7] - 2026-12-14
+
+Windows session tracking, Discord reconnects and JSONL fallback accuracy ([@ezrabrilliant](https://github.com/ezrabrilliant)) [#8](https://github.com/tsanva/cc-discord-presence/pull/8)
+
 ### Changed
 - The JSONL fallback no longer shows a cost; the card shows the model and context size. It came from a price table of four models (any other was priced as Sonnet 4) that ignored cache writes and reads, so it was wrong for nearly every session. The hooks module and the statusline still show Claude Code's own figure
 - `start.ps1` and `stop.ps1`, which the plugin hooks don't run (they run `start.sh` and `stop.sh`, through Git Bash on Windows), are for starting and stopping the daemon by hand and keep no session count; the refcount they shared with the old `start.sh` drifted (see below). The daemon exits by itself once Claude Code is no longer running
@@ -38,6 +42,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Sessions starting at the same time (several terminals opened at once) no longer start a daemon each; only the last was in the pid file, so the others were never stopped. `start.sh` now checks and starts the daemon under a lock
   - A script that waits 8 seconds without getting it leaves the daemon to the one holding it, which may still be downloading the binary
   - A lock older than the SessionStart hook's 10-second timeout was left by a script Claude Code killed, and is broken
+
+### Contributors
+- Ezra Brilliant ([@ezrabrilliant](https://github.com/ezrabrilliant)) - Windows session tracking, Discord reconnects, JSONL fallback fixes, idle clearing and session timer
 
 ## [1.0.6] - 2026-10-12
 
@@ -117,7 +124,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Automatic binary download on first run
 - GitHub Actions workflow for automated releases
 
-[Unreleased]: https://github.com/tsanva/cc-discord-presence/compare/v1.0.6...HEAD
+[Unreleased]: https://github.com/tsanva/cc-discord-presence/compare/v1.0.7...HEAD
+[1.0.7]: https://github.com/tsanva/cc-discord-presence/compare/v1.0.6...v1.0.7
 [1.0.6]: https://github.com/tsanva/cc-discord-presence/compare/v1.0.5...v1.0.6
 [1.0.5]: https://github.com/tsanva/cc-discord-presence/compare/v1.0.4...v1.0.5
 [1.0.4]: https://github.com/tsanva/cc-discord-presence/compare/v1.0.3...v1.0.4
