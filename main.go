@@ -187,10 +187,25 @@ func setupLog(args []string) error {
 	return nil
 }
 
+// leaveStartDirectory moves the daemon out of the directory it was started
+// in: the SessionStart hook's, which is the project's. A process's working
+// directory keeps its volume busy, and the daemon may outlive the session by
+// ExitGrace or run for other sessions, so a project on an external drive
+// couldn't be ejected after quitting Claude Code. Paths the daemon uses are
+// absolute, and --log is opened before this.
+func leaveStartDirectory() {
+	for _, dir := range []string{claudeDir, filepath.Dir(claudeDir)} {
+		if os.Chdir(dir) == nil {
+			return
+		}
+	}
+}
+
 func main() {
 	if err := setupLog(os.Args[1:]); err != nil {
 		fmt.Fprintf(os.Stderr, "Error setting up the log file: %v\n", err)
 	}
+	leaveStartDirectory()
 
 	fmt.Println(`
 ╔═══════════════════════════════════════════════════════════╗

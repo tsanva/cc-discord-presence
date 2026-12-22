@@ -915,3 +915,36 @@ func TestClaudeCodeGone(t *testing.T) {
 		t.Error("not gone after Claude Code closed everywhere for longer than ExitGrace")
 	}
 }
+
+// The daemon is started in the project's directory. Staying there kept the
+// project's volume busy, so an external drive couldn't be ejected while the
+// daemon ran (ExitGrace after quitting Claude Code, or for other sessions).
+func TestLeaveStartDirectory(t *testing.T) {
+	origDir, origClaudeDir := mustGetwd(t), claudeDir
+	t.Cleanup(func() { os.Chdir(origDir); claudeDir = origClaudeDir })
+	claudeDir = t.TempDir()
+	project := t.TempDir()
+	os.Chdir(project)
+
+	leaveStartDirectory()
+
+	got, want := mustGetwd(t), claudeDir
+	if g, err := filepath.EvalSymlinks(got); err == nil {
+		got = g
+	}
+	if w, err := filepath.EvalSymlinks(want); err == nil {
+		want = w
+	}
+	if got != want {
+		t.Errorf("working directory = %s, want %s", got, want)
+	}
+}
+
+func mustGetwd(t *testing.T) string {
+	t.Helper()
+	dir, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return dir
+}
