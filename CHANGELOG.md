@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.8] - 2026-12-22
+
+### Fixed
+- A project on an external drive can be ejected again after quitting Claude Code. The daemon kept the directory it was started in, the project's, as its working directory, which keeps a volume busy; since 1.0.7 it outlives the last session by 30 seconds and runs on while any other Claude Code does. It now moves to `~/.claude` when it starts
+- On macOS, `stop.sh` counts the session that is ending among the running Claude Code processes. macOS's `pgrep` leaves out its own ancestors, and the ending session runs the hook, so with one other session open the daemon was stopped and that session's card went away
+- `stop.sh` exits with status 0 when the daemon has no pid file, instead of the status of its last check
+
 ## [1.0.7] - 2026-12-14
 
 Windows session tracking, Discord reconnects and JSONL fallback accuracy ([@ezrabrilliant](https://github.com/ezrabrilliant)) [#8](https://github.com/tsanva/cc-discord-presence/pull/8)
@@ -126,7 +133,8 @@ Windows session tracking, Discord reconnects and JSONL fallback accuracy ([@ezra
 - Automatic binary download on first run
 - GitHub Actions workflow for automated releases
 
-[Unreleased]: https://github.com/tsanva/cc-discord-presence/compare/v1.0.7...HEAD
+[Unreleased]: https://github.com/tsanva/cc-discord-presence/compare/v1.0.8...HEAD
+[1.0.8]: https://github.com/tsanva/cc-discord-presence/compare/v1.0.7...v1.0.8
 [1.0.7]: https://github.com/tsanva/cc-discord-presence/compare/v1.0.6...v1.0.7
 [1.0.6]: https://github.com/tsanva/cc-discord-presence/compare/v1.0.5...v1.0.6
 [1.0.5]: https://github.com/tsanva/cc-discord-presence/compare/v1.0.4...v1.0.5

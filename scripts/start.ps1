@@ -13,7 +13,7 @@ $BinDir = Join-Path $ClaudeDir "bin"
 $PidFile = Join-Path $ClaudeDir "discord-presence.pid"
 $LogFile = Join-Path $ClaudeDir "discord-presence.log"
 $Repo = "tsanva/cc-discord-presence"
-$Version = "v1.0.7"
+$Version = "v1.0.8"
 
 # Ensure directories exist
 New-Item -ItemType Directory -Path $ClaudeDir -Force | Out-Null
