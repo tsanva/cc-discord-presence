@@ -53,3 +53,5 @@ jobs:
         with:
           files: bin/*
           generate_release_notes: true
+          # Published by hand once the binaries are checked (.claude/skills/release/SKILL.md)
+          draft: true

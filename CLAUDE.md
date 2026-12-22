@@ -113,23 +113,4 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines. Key points:
 
 Binaries are downloaded from GitHub Releases by the start scripts, into `~/.claude/bin/` (outside the plugin folder, so `claude plugin update` never replaces them). The scripts re-download when `<binary>.version` doesn't match their version.
 
-Users get a new plugin version from `main`, and the start scripts on `main` point at the new release, so the release must exist before `main` moves:
-
-1. **On a branch, update the version** in all four places, then open a PR:
-   - `scripts/start.sh` - `VERSION="vX.X.X"`
-   - `scripts/start.ps1` - `$Version = "vX.X.X"`
-   - `.claude-plugin/plugin.json` - `"version": "X.X.X"` (no 'v' prefix)
-   - `.claude-plugin/marketplace.json` - `"version": "X.X.X"`
-
-2. **Tag the PR's head commit** (rebased on current `main`) and push the tag:
-   ```bash
-   git tag -a vX.X.X -m "vX.X.X" && git push origin vX.X.X
-   ```
-   The Release workflow (`.github/workflows/release.yml`) checks that all four versions match the tag, runs the tests, builds all binaries and creates the GitHub release. If it fails, nothing has reached users: fix, delete the tag and release, retag.
-
-3. **After the release succeeds, fast-forward `main`** to the tagged commit (GitHub marks the PR merged):
-   ```bash
-   git push origin vX.X.X^{commit}:main
-   ```
-
-4. **Replace the generated release notes** with hand-written ones: `gh release edit vX.X.X --notes-file notes.md`
+Never push a version bump to `main` before that release is published: users update from `main`, and its start scripts download exactly the version they name. To release, use the release skill (`.claude/skills/release/SKILL.md`).
