@@ -32,15 +32,23 @@ Get the version number from the user: `vX.X.X` for a stable release, or a `-dev`
 
    Download the one for this platform (`gh release download vX.X.X -p '<binary>'`), stop the installed daemon, and confirm that the new binary runs and shows the card. Then replace the generated notes (below): `gh release edit vX.X.X --notes-file notes.md`.
 
-4. **Publish it:** `gh release edit vX.X.X --draft=false`. For a pre-release, add `--prerelease` and stop here: pre-releases don't move `main`.
+4. **Publish it:** `gh release edit vX.X.X --draft=false`. For a pre-release, add `--prerelease` and stop after step 5: pre-releases don't move `main`.
 
-5. **Fast-forward `main`** to the tagged commit (GitHub marks the PR merged):
+5. **Check that users can download it.** GitHub can return a 404 for a file for a minute or so after publishing, so this retries for up to two minutes per file:
+   ```bash
+   for p in darwin-arm64 darwin-amd64 linux-amd64 linux-arm64 windows-amd64.exe; do
+     curl -fsSL --retry 12 --retry-delay 10 --retry-all-errors -o /dev/null "https://github.com/tsanva/cc-discord-presence/releases/download/vX.X.X/cc-discord-presence-$p" && echo "ok $p" || echo "FAILED $p"
+   done
+   ```
+   Go on only if all five say `ok`. Run step 6 as a separate command after reading this output, never chained to it.
+
+6. **Fast-forward `main`** to the tagged commit (GitHub marks the PR merged):
    ```bash
    git push origin vX.X.X^{commit}:main
    ```
    If this is rejected, `main` moved after you tagged: rebase and release the next patch version. Don't force-push.
 
-6. **Check the update as a user:** run `claude plugin marketplace update cc-discord-presence` and `claude plugin update cc-discord-presence@cc-discord-presence`, start a new session, and confirm that the new version downloads.
+7. **Check the update as a user:** run `claude plugin marketplace update cc-discord-presence` and `claude plugin update cc-discord-presence@cc-discord-presence`, start a new session, and confirm that the new version downloads.
 
 ## If something goes wrong
 
