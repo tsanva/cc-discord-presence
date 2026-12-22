@@ -92,8 +92,13 @@ claude_code_args() {
     if $IS_WINDOWS; then
         powershell.exe -NoProfile -NonInteractive -Command "Get-CimInstance Win32_Process -Filter \"Name='$CLAUDE_PROCESS.exe'\" | Where-Object { \$_.ExecutablePath -notlike '*\\AnthropicClaude\\*' } | ForEach-Object { [string]\$_.CommandLine }" 2>/dev/null | tr -d '\r'
     else
+        # BSD pgrep (macOS) leaves out its own ancestors unless given -a, and
+        # the ending session is one: it runs this hook. procps pgrep (Linux)
+        # includes them, and its -a means something else.
         local pid
-        for pid in $(pgrep -x "$CLAUDE_PROCESS" 2>/dev/null); do
+        local -a ancestors=()
+        case "$OS" in darwin|*bsd) ancestors=(-a) ;; esac
+        for pid in $(pgrep "${ancestors[@]}" -x "$CLAUDE_PROCESS" 2>/dev/null); do
             ps -p "$pid" -o args= 2>/dev/null
         done
     fi
@@ -196,3 +201,7 @@ else
         done
     fi
 fi
+
+# The loop above ends with the status of its last test, a process that isn't
+# the daemon, say; the hook did its work either way.
+exit 0

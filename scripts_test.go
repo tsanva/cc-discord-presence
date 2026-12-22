@@ -21,6 +21,18 @@ import (
 // test binary doubles as the daemon: started with CC_FAKE_DAEMON=1 it only
 // stays alive, so no test talks to Discord.
 func TestMain(m *testing.M) {
+	if os.Getenv("CC_FAKE_HOOK_PARENT") == "1" {
+		// Runs a hook script as its child, as Claude Code does (runUnder).
+		// The daemon the script starts is this binary too.
+		os.Unsetenv("CC_FAKE_HOOK_PARENT")
+		cmd := exec.Command(os.Args[1], os.Args[2:]...)
+		cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
+		if err := cmd.Run(); err != nil {
+			fmt.Println(err)
+			os.Exit(1)
+		}
+		os.Exit(0)
+	}
 	switch os.Getenv("CC_FAKE_DAEMON") {
 	case "1":
 		setupLog(os.Args[1:])
@@ -128,6 +140,22 @@ func (h *scriptHome) run(name, stdin string) string {
 		h.t.Fatal(err)
 	}
 	return out
+}
+
+// runUnder runs scripts/<name> as run does, as a child of the executable
+// at parent: a copy of the test binary, named as a process the script should
+// find among its ancestors.
+func (h *scriptHome) runUnder(parent, name, stdin string) string {
+	h.t.Helper()
+	cmd := exec.Command(parent, h.bash, filepath.Join("scripts", name))
+	cmd.Env = append(os.Environ(), "HOME="+h.dir, "CC_FAKE_DAEMON=1", "CC_FAKE_HOOK_PARENT=1", "CC_DISCORD_PRESENCE_CLAUDE_PROCESS="+fakeClaudeCode)
+	cmd.Stdin = strings.NewReader(stdin)
+	cmd.WaitDelay = 3 * time.Second
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		h.t.Fatalf("%s failed: %v\n%s", name, err, out)
+	}
+	return string(out)
 }
 
 // exec is run for use from other goroutines, which can't call t.Fatal.
@@ -376,6 +404,34 @@ func TestStopScriptKeepsDaemonWhileAnotherClaudeCodeRuns(t *testing.T) {
 	pid := h.pidFile()
 	h.run("stop.sh", hookInput(t, "session-a", ""))
 
+	if !h.daemonRunning(pid) {
+		t.Error("daemon stopped while another Claude Code session runs")
+	}
+}
+
+// The ending session runs stop.sh, so it is the script's parent, and BSD
+// pgrep (macOS) leaves out its own ancestors. Uncounted, it made stop.sh take
+// one other session for none, and stop the daemon while that one ran.
+func TestStopScriptCountsTheEndingSessionAsItsParent(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows lists processes with PowerShell, which has no such rule")
+	}
+	h := newScriptHome(t)
+	h.installFakeDaemon()
+	h.startClaudeCode() // another session
+
+	// The ending session: a process named like Claude Code that runs the
+	// hooks, as their parent
+	src, _ := os.Executable()
+	endingSession := filepath.Join(t.TempDir(), fakeClaudeCode)
+	copyFile(t, src, endingSession)
+	h.runUnder(endingSession, "start.sh", hookInput(t, "session-a", ""))
+	pid := h.pidFile()
+	out := h.runUnder(endingSession, "stop.sh", hookInput(t, "session-a", ""))
+
+	if !strings.Contains(out, "another Claude Code session") {
+		t.Errorf("stop.sh didn't count the other session:\n%s", out)
+	}
 	if !h.daemonRunning(pid) {
 		t.Error("daemon stopped while another Claude Code session runs")
 	}

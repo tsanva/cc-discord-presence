@@ -102,6 +102,8 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines. Key points:
 - Polls every 3 seconds + uses file watcher
 - Discord must be running for RPC to connect; the daemon connects whenever Discord starts, reconnects after it restarts, and then sends the current activity again
 - Graceful shutdown on SIGINT/SIGTERM
+- The daemon changes its working directory to `~/.claude` at startup: the hook starts it in the project's directory, which would keep an external drive from being ejected while it runs
+- macOS's `pgrep` leaves out its own ancestors unless given `-a` (procps on Linux includes them, and its `-a` means something else): `stop.sh` passes it on macOS/BSD so the ending session, which runs the hook, is counted
 - Shows nudge message when using JSONL fallback
 - Tokens shown are context size (the last request's input, cached tokens included), not a session total
 - Only pushes to Discord when the displayed text changes
