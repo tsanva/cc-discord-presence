@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Customize the Discord message and choose which session fields to share in `~/.claude/discord-presence-config.json`. Changes apply while the daemon runs.
+
 ## [1.0.8] - 2026-12-22
 
 ### Fixed

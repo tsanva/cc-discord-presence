@@ -507,6 +507,11 @@ func TestReadSessionDataPriority(t *testing.T) {
 }
 
 // TestPresenceText tests the activity lines Discord shows.
+func presenceText(session *SessionData) (string, string) {
+	a := defaultDisplay.activity(session)
+	return a.Details, a.State
+}
+
 func TestPresenceText(t *testing.T) {
 	details, state := presenceText(&SessionData{
 		ProjectName: "kadens",
@@ -877,7 +882,7 @@ func TestRefreshPresenceShowsIdleSessionWhileClaudeCodeIsOpen(t *testing.T) {
 
 	refreshPresence()
 
-	if !strings.HasPrefix(lastPresence, "Idling in: kadens") {
+	if !strings.Contains(lastPresence, "Idling in: kadens") {
 		t.Errorf("idle session with Claude Code open shown as %q, want it idling", lastPresence)
 	}
 }
