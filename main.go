@@ -147,6 +147,7 @@ var (
 	currentSource    string
 	nudgeShown       bool
 	lastPresence     string
+	display          displaySettings
 )
 
 // Where session data came from, in the order readSessionData tries them.
@@ -206,6 +207,7 @@ func main() {
 		fmt.Fprintf(os.Stderr, "Error setting up the log file: %v\n", err)
 	}
 	leaveStartDirectory()
+	display.path = filepath.Join(claudeDir, configName)
 
 	fmt.Println(`
 ╔═══════════════════════════════════════════════════════════╗
@@ -551,25 +553,6 @@ func setSource(source string) {
 	currentSource = source
 }
 
-// presenceText builds the two activity lines Discord shows.
-func presenceText(session *SessionData) (details, state string) {
-	verb := "Working on"
-	if session.Idle {
-		verb = "Idling in"
-	}
-	details = fmt.Sprintf("%s: %s", verb, session.ProjectName)
-	if session.GitBranch != "" {
-		details = fmt.Sprintf("%s: %s (%s)", verb, session.ProjectName, session.GitBranch)
-	}
-
-	// model | context size | cost (left out rather than guessed)
-	state = fmt.Sprintf("%s | %s tokens", session.ModelName, formatNumber(session.TotalTokens))
-	if session.CostKnown {
-		state += fmt.Sprintf(" | $%.4f", session.TotalCost)
-	}
-	return details, state
-}
-
 // refreshPresence shows the current session on Discord, or empties the card
 // when there is none. It returns the session shown.
 func refreshPresence() *SessionData {
@@ -643,22 +626,14 @@ func clearPresence() {
 }
 
 func updatePresence(session *SessionData) {
-	details, state := presenceText(session)
-
-	// The data files change often (the hooks module writes after every tool
-	// call) and the poll runs every few seconds; only send what Discord
-	// would show differently.
-	key := details + "\n" + state + "\n" + session.StartTime.String()
+	activity := display.load().activity(session)
+	// Deduplicate only visible fields. Quoting keeps custom text unambiguous.
+	key := fmt.Sprintf("%q %q %v", activity.Details, activity.State, activity.StartTime)
 	if key == lastPresence {
 		return
 	}
 
-	if err := discordClient.SetActivity(discord.Activity{
-		Details:   details,
-		State:     state,
-		LargeText: "Clawd Code - Discord Rich Presence for Claude Code",
-		StartTime: &session.StartTime,
-	}); err != nil && !errors.Is(err, discord.ErrNotConnected) {
+	if err := discordClient.SetActivity(activity); err != nil && !errors.Is(err, discord.ErrNotConnected) {
 		fmt.Fprintf(os.Stderr, "Error updating presence: %v\n", err)
 		return
 	}
@@ -701,8 +676,8 @@ func watchForChanges() {
 			if !ok {
 				return
 			}
-			// Respond to module and statusline data file changes
-			if name := filepath.Base(event.Name); name == filepath.Base(moduleFilePath) || name == filepath.Base(dataFilePath) {
+			// Refresh on session data and display settings changes
+			if name := filepath.Base(event.Name); name == filepath.Base(moduleFilePath) || name == filepath.Base(dataFilePath) || name == configName {
 				refreshPresence()
 			}
 		case err, ok := <-watcher.Errors:

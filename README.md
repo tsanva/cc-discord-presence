@@ -139,6 +139,33 @@ You'll see one of:
 └─────────────────────────────────┘
 ```
 
+## Customize your Discord card
+
+Without a configuration file, the plugin shows the full card above. Create `~/.claude/discord-presence-config.json` with `{}` to show only **Coding** under the app name. Once you create the file, each session field is hidden unless you turn it on.
+
+For example, show a custom message, the model and the elapsed time:
+
+```json
+{
+  "details": "Building something",
+  "showProject": false,
+  "showBranch": false,
+  "showModel": true,
+  "showTokens": false,
+  "showCost": false,
+  "showTimer": true
+}
+```
+
+- `details` is public text. With `showProject`, it becomes a prefix like “Building something: my-project”. Leave it out to use the usual working or idle label with the project.
+- `showBranch` adds the branch independently, even when the project is hidden.
+- `showModel`, `showTokens` and `showCost` control the second line. Cost appears only when known.
+- `showTimer` includes the session start time.
+
+Save the file to update the card within a few seconds. If the daemon cannot read or parse the file, it shows **Coding**. Removing a detected file also shows **Coding** until the daemon restarts. To restore the original display, remove the file and restart the daemon.
+
+These settings control what the plugin sends to Discord. The plugin still reads local session data.
+
 ## Requirements
 
 - [Discord](https://discord.com) desktop app running

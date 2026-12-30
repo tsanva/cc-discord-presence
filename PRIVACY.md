@@ -1,7 +1,5 @@
 # Privacy Policy
 
-**Last updated:** December 2025
-
 ## Overview
 
 cc-discord-presence is an open-source application that displays your Claude Code session information on Discord. This privacy policy explains what data the application accesses and how it's handled.
@@ -29,7 +27,7 @@ The application reads the following local data to display your Discord Rich Pres
 | Token count | Claude Code session files | Display on Discord |
 | Session cost | Claude Code session files | Display on Discord |
 
-This data is read from files in `~/.claude/` on your machine and sent only to your local Discord client via IPC (Inter-Process Communication). It is **not** transmitted over the internet.
+By default, the plugin sends these fields and the session start time to the local Discord client. Discord may share them with others according to your activity settings. [Customize your card](README.md#customize-your-discord-card) to omit fields before they reach Discord. Custom text is visible to the same audience. The plugin continues to read local session data even when fields are hidden.
 
 ## Discord Integration
 
